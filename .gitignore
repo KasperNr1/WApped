@@ -1,0 +1,9 @@
+.DS_Store
+node_modules/
+*.log
+
+# never commit real chat exports
+_chat.txt
+WhatsApp Chat*.txt
+WhatsApp Chat*.zip
+*.zip

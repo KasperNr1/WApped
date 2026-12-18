@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Offline by design: the page may not open any network connection. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file:; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>WApped · your WhatsApp Wrapped</title>
+<style>
+  :root {
+    --bg: #101014; --fg: #fff; --lime: #C6FF3D; --pink: #FF3E8A; --grape: #2A0B5C; --muted: rgba(255,255,255,.6);
+    --font: "SF Pro Display", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--font); }
+  body { min-height: 100vh; }
+  button, select, input { font: inherit; }
+  a { color: var(--lime); }
+
+  /* ---------- landing ---------- */
+  .landing { max-width: 1100px; margin: 0 auto; padding: 48px 24px 80px; }
+  .has-data .landing { display: none; }
+  .logo { display: inline-block; background: var(--fg); color: var(--bg); font-weight: 900; font-size: 22px; padding: 8px 18px; border-radius: 999px; }
+  h1 { font-size: clamp(56px, 11vw, 140px); line-height: .9; margin: 40px 0 24px; font-weight: 900; letter-spacing: -0.04em; }
+  h1 .l { color: var(--lime); } h1 .p { color: var(--pink); }
+  .lead { font-size: 22px; max-width: 640px; color: var(--muted); line-height: 1.4; }
+  #drop {
+    margin: 40px 0 16px; border: 3px dashed rgba(255,255,255,.3); border-radius: 32px; padding: 56px 24px; text-align: center;
+    background: linear-gradient(135deg, rgba(198,255,61,.08), rgba(255,62,138,.08)); transition: .2s; cursor: pointer; display: block;
+  }
+  #drop.over { border-color: var(--lime); background: rgba(198,255,61,.15); transform: scale(1.01); }
+  #drop strong { display: block; font-size: 30px; font-weight: 900; margin-bottom: 8px; }
+  #drop span { color: var(--muted); }
+  #drop input { display: none; }
+  .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+  .btn { border: 0; border-radius: 999px; padding: 14px 26px; font-weight: 800; cursor: pointer; background: var(--fg); color: var(--bg); }
+  .btn.ghost { background: transparent; color: var(--fg); box-shadow: inset 0 0 0 2px rgba(255,255,255,.35); }
+  .btn.lime { background: var(--lime); color: #111; }
+  #landing-status { margin-top: 16px; font-weight: 700; min-height: 1.4em; }
+  .error { color: #FF8A8A; }
+  .how { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin-top: 56px; }
+  .how div { background: #1c1c24; border-radius: 24px; padding: 24px; line-height: 1.5; color: var(--muted); }
+  .how b { color: var(--fg); display: block; font-size: 20px; margin-bottom: 6px; }
+  .cats { margin-top: 56px; columns: 3 240px; color: var(--muted); line-height: 1.9; }
+  .cats h2 { color: var(--fg); column-span: all; font-size: 28px; }
+
+  /* ---------- results ---------- */
+  .results { display: none; padding: 24px; max-width: 1500px; margin: 0 auto; }
+  .has-data .results { display: block; }
+  .toolbar { position: sticky; top: 0; z-index: 5; background: rgba(16,16,20,.92); backdrop-filter: blur(12px); padding: 16px 0; display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+  .toolbar .logo { margin-right: 8px; border: 0; cursor: pointer; transition: transform .15s; }
+  .toolbar .logo:hover { transform: scale(1.05) rotate(-2deg); }
+  .toolbar select, .toolbar input[type=text] { background: #1c1c24; color: var(--fg); border: 2px solid #2c2c38; border-radius: 999px; padding: 10px 16px; font-weight: 700; }
+  .toolbar input[type=text] { min-width: 200px; }
+  .toolbar label.chk { display: flex; gap: 8px; align-items: center; font-weight: 700; color: var(--muted); cursor: pointer; }
+  .toolbar .spacer { flex: 1; }
+  .toolbar label.btn input { display: none; }
+  #status { color: var(--muted); font-weight: 600; margin: 4px 0 20px; }
+  #grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 20px; }
+  .thumb { padding: 0; border: 0; background: #1c1c24; border-radius: 18px; overflow: hidden; aspect-ratio: 9 / 16; cursor: pointer; transition: transform .15s; }
+  .thumb:hover { transform: translateY(-4px) rotate(-.5deg); }
+  .thumb img { width: 100%; height: 100%; display: block; }
+
+  /* ---------- viewer ---------- */
+  #viewer { position: fixed; inset: 0; background: rgba(0,0,0,.88); z-index: 10; display: flex; align-items: center; justify-content: center; gap: 16px; padding: 16px; }
+  #viewer[hidden] { display: none; }
+  #viewer-img { max-height: calc(100vh - 110px); max-width: calc(100vw - 160px); border-radius: 20px; box-shadow: 0 20px 80px rgba(0,0,0,.5); }
+  .vbar { position: absolute; bottom: 16px; left: 0; right: 0; display: flex; justify-content: center; gap: 12px; align-items: center; }
+  #viewer-count { font-weight: 800; color: var(--muted); min-width: 70px; text-align: center; }
+  .nav { width: 56px; height: 56px; border-radius: 50%; border: 0; background: rgba(255,255,255,.12); color: #fff; font-size: 26px; cursor: pointer; flex: none; }
+  #close { position: absolute; top: 16px; right: 16px; }
+  @media (max-width: 640px) {
+    .nav#prev, .nav#next { display: none; }
+    #viewer-img { max-width: 100%; }
+  }
+</style>
+</head>
+<body>
+  <main class="landing">
+    <span class="logo">WApped</span>
+    <h1>Your chats,<br><span class="l">wrapped</span><span class="p">.</span></h1>
+    <p class="lead">Drop an exported WhatsApp chat and get a stack of shareable story cards: streaks, ghosts, double texters, running gags, chat personas and much more. Everything runs on your device. Nothing is uploaded, so you can turn off your Wi-Fi first.</p>
+
+    <label id="drop">
+      <input id="file" type="file" accept=".txt,.zip,text/plain,application/zip">
+      <strong>Drop your export here</strong>
+      <span>.txt or .zip, straight from WhatsApp · or click to choose a file</span>
+    </label>
+    <div class="row">
+      <button id="demo" class="btn ghost">Try it with a demo chat</button>
+    </div>
+    <div id="landing-status"></div>
+
+    <section class="how">
+      <div><b>📱 iPhone</b>Open the chat → tap the name at the top → <i>Export Chat</i> → <i>Without Media</i>. Save the .zip to Files, then drop it here.</div>
+      <div><b>🤖 Android</b>Open the chat → ⋮ → <i>More</i> → <i>Export chat</i> → <i>Without media</i>. You get a .txt (or .zip) to drop here.</div>
+      <div><b>🔒 Private by design</b>The page has no server and is not allowed to make network requests (see the CSP header in the source). Your messages never leave this tab.</div>
+    </section>
+
+    <section class="cats">
+      <h2>What's inside</h2>
+      🗓️ Origin story: your first message<br>📊 By the numbers (in novels)<br>🔥 Longest streak & the great silence<br>📈 Your era: peak month<br>💥 The day the chat exploded<br>🕰️ Chat clock & night owls<br>🗺️ Weekly heatmap: your sacred hour<br>🗣️ Yapper ranking<br>📜 Novelist vs. dry texter<br>⚡ Speed demon vs. ghost<br>📲 Double texter & messages-in-a-row record<br>🧊 Icebreaker & last word<br>🃏 The comedian (who makes others laugh)<br>🔤 Words only you say (log-odds)<br>🔁 Running gags<br>🧬 Emoji DNA<br>🌈 Mood ring<br>🍕 Topic bubbles<br>💘 The soft side<br>❓ Left on read<br>‼️ Punctuation personality<br>🎙️ Media moguls<br>🕵️ Secrets & regrets<br>🌙 Rituals & bedtimes<br>🗓️ Plans vs. reality<br>👯 Power duo<br>🏃 The marathon<br>🎭 Chat personas<br>🧾 Shareable summary
+    </section>
+  </main>
+
+  <section class="results">
+    <div class="toolbar">
+      <button id="home" class="logo" title="Back to start" aria-label="Back to start">WApped</button>
+      <input id="chatname" type="text" aria-label="Chat name shown on the cards">
+      <select id="year" aria-label="Year"></select>
+      <label class="chk"><input id="quotes" type="checkbox" checked> Show message quotes</label>
+      <span class="spacer"></span>
+      <label class="btn ghost">Other chat<input id="file2" type="file" accept=".txt,.zip,text/plain,application/zip"></label>
+      <button id="zipall" class="btn lime">Download all (.zip)</button>
+    </div>
+    <div id="status"></div>
+    <div id="grid"></div>
+  </section>
+
+  <div id="viewer" hidden>
+    <button class="nav" id="prev" aria-label="Previous">‹</button>
+    <img id="viewer-img" alt="Card">
+    <button class="nav" id="next" aria-label="Next">›</button>
+    <button class="nav" id="close" aria-label="Close">✕</button>
+    <div class="vbar">
+      <button class="btn ghost" id="save">Save PNG</button>
+      <span id="viewer-count"></span>
+      <button class="btn lime" id="share" hidden>Share</button>
+    </div>
+  </div>
+
+  <script src="js/zip.js"></script>
+  <script src="js/lexicon.js"></script>
+  <script src="js/parser.js"></script>
+  <script src="js/analyze.js"></script>
+  <script src="js/cards.js"></script>
+  <script src="js/demo.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
